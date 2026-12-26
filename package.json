@@ -1,0 +1,13 @@
+{
+  "name": "sortweave",
+  "version": "1.0.0",
+  "description": "Sorting algorithms, woven. One thread per number, ten sorts, and the data structure underneath each one.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "Mann Patel (https://mannp.com)",
+  "scripts": {
+    "test": "node --test",
+    "start": "npx --yes serve ."
+  }
+}

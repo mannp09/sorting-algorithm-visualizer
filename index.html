@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sortweave: Sorting Algorithms, Woven</title>
+  <meta name="description" content="Ten sorting algorithms drawn as cloth. Every number is a thread. See the data structure underneath each sort, then race all ten.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:title" content="Sortweave">
+  <meta property="og:description" content="Ten sorting algorithms drawn as cloth. Every number is a thread.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mannp09.github.io/sortweave/">
+  <meta property="og:image" content="https://mannp09.github.io/sortweave/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#loom">Skip to the loom</a>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="wordmark" href="#top">Sortweave</a>
+      <nav aria-label="Sections">
+        <a href="#loom">Loom</a>
+        <a href="#race">Race</a>
+        <a href="#growth">Growth</a>
+        <a href="https://github.com/mannp09/sortweave">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="night" id="loom" aria-labelledby="title">
+      <div class="hero">
+        <h1 id="title">Sorting, Woven</h1>
+        <p class="lede">Every number is a thread. It starts out of place on the left and ends where it belongs on the right.</p>
+      </div>
+
+      <div class="tabs-wrap">
+        <div class="tabs" id="tabs" role="group" aria-label="Sorting algorithm"></div>
+      </div>
+
+      <div class="wide">
+        <canvas id="stage" class="stage" role="img"></canvas>
+
+        <div class="transport">
+          <div class="buttons">
+            <button class="round" id="back" aria-label="Step back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6v12l-8-6zM6 6h2v12H6z"/></svg></button>
+            <button class="round primary" id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M8 5.5v13l11-6.5z"/><path class="icon-pause" d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z"/></svg></button>
+            <button class="round" id="forward" aria-label="Step forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6v12l8-6zM16 6h2v12h-2z"/></svg></button>
+          </div>
+          <input type="range" id="scrub" min="0" max="100" value="0" step="1" aria-label="Position in the sort">
+          <output id="counts" class="counts" for="scrub"></output>
+        </div>
+
+        <div class="controls">
+          <div class="field"><span id="l-shape">Input</span><div class="seg" id="shape" role="group" aria-labelledby="l-shape"></div></div>
+          <div class="field"><span id="l-size">Threads</span><div class="seg" id="size" role="group" aria-labelledby="l-size"></div></div>
+          <div class="field"><span id="l-speed">Speed</span><div class="seg" id="speed" role="group" aria-labelledby="l-speed"></div></div>
+          <div class="field"><span id="l-dye">Dye</span><div class="seg" id="dye" role="group" aria-labelledby="l-dye"></div></div>
+          <div class="field actions">
+            <button class="pill" id="shuffle">New Numbers</button>
+            <button class="pill" id="sound" aria-pressed="false">Sound Off</button>
+            <button class="pill" id="save">Save Image</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="wide pair">
+        <article class="card">
+          <p class="eyebrow" id="structure-name"></p>
+          <h2 id="algorithm-name"></h2>
+          <p class="idea" id="idea"></p>
+          <canvas id="structure" class="structure" role="img" aria-label="The data structure at this step"></canvas>
+          <p class="caption" id="structure-caption"></p>
+          <p class="why" id="why"></p>
+        </article>
+        <article class="card">
+          <p class="eyebrow">Code</p>
+          <h2>Line By Line</h2>
+          <pre class="code" id="code" tabindex="0" aria-label="Source of the current sort"></pre>
+        </article>
+      </div>
+    </section>
+
+    <section class="tile" id="race" aria-labelledby="race-title">
+      <div class="head">
+        <h2 id="race-title">Same Numbers, Ten Looms</h2>
+        <p class="lede">Every loom gets the same input and the same clock. A longer cloth means more work.</p>
+        <button class="cta" id="race-start">Start The Race</button>
+      </div>
+      <div class="wide"><ol class="lanes" id="lanes"></ol></div>
+    </section>
+
+    <section class="page" id="growth" aria-labelledby="growth-title">
+      <div class="head">
+        <h2 id="growth-title">Double The Numbers</h2>
+        <p class="lede">Measured in your browser: comparisons plus writes, on shuffled input, as the array grows to 256.</p>
+      </div>
+      <div class="content">
+        <div class="chart" id="chart"></div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Compare the ten sorts">
+          <table id="table"></table>
+        </div>
+        <p class="note">Pick a row to trace it on the chart. Bucket, buffer, pile and tree inserts count as writes. Patience scans every pile top on each draw; with a heap over the tops it would be n log n. n^1.3 for Shell is an observed rate, not a proof.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="content">
+      <p>Made by <a href="https://mannp.com">Mann Patel</a></p>
+      <p><a href="https://github.com/mannp09/sortweave">Source on GitHub</a></p>
+    </div>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
