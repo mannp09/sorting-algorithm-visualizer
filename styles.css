@@ -219,7 +219,7 @@ select {
 .lane .place { font-size: 15px; font-weight: 700; text-align: center; color: #a1a1a6; }
 .lane .name { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font-size: 15px; font-weight: 600; text-align: left; }
 .lane .name:hover { color: #2997ff; }
-.race-scrub { display: block; margin-top: 12px; --track: #d2d2d7; --done: #0071e3; }
+.race-scrub[type='range'] { display: block; margin-top: 12px; --track: #d2d2d7; --done: #0071e3; }
 #race .note { margin: 4px auto 0; text-align: center; }
 .lane .work { font-size: 14px; text-align: right; color: #a1a1a6; font-variant-numeric: tabular-nums; }
 
