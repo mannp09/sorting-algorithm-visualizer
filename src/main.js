@@ -343,7 +343,7 @@ $('save').addEventListener('click', () => {
   loom.poster().toBlob((blob) => {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `sortweave-${state.sort}-${tape.n}.png`;
+    link.download = `sorting-${state.sort}-${tape.n}.png`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   });

@@ -1,12 +1,12 @@
-# Sortweave
+# Sorting Algorithm Visualizer
 
 **Sorting algorithms, woven.** Every number is a thread. It starts out of place on the left and ends where it belongs on the right, and the path it takes is the algorithm.
 
-### [Open Sortweave](https://mannp09.github.io/sortweave/)
+### [Open The Sorting Algorithm Visualizer](https://mannp09.github.io/sorting-algorithm-visualizer/)
 
 ![A merge sort drawn as colored threads, beside its code with the running line lit](preview.png)
 
-Most sorting visualizers show the array right now. A bar moves, and the last step is gone. Sortweave keeps every step, so you can see the shape of a whole sort at once: the diagonal sweep of bubble sort, the nested folds of merge sort, the long pulls of heap sort.
+Most sorting visualizers show the array right now. A bar moves, and the last step is gone. This one keeps every step, so you can see the shape of a whole sort at once: the diagonal sweep of bubble sort, the nested folds of merge sort, the long pulls of heap sort.
 
 ## What You Can Do
 
@@ -45,8 +45,8 @@ Plain JavaScript modules, canvas and SVG. No framework, no build step, no depend
 ## Run It
 
 ```sh
-git clone https://github.com/mannp09/sortweave.git
-cd sortweave
+git clone https://github.com/mannp09/sorting-algorithm-visualizer.git
+cd sorting-algorithm-visualizer
 npx serve .
 ```
 
