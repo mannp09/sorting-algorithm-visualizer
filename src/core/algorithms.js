@@ -127,7 +127,7 @@ const shell = {
   memory: '1',
   stable: false,
   code: [
-    'for (const gap of [57, 23, 10, 4, 1]) {',
+    `for (const gap of [${GAPS.join(', ')}]) {`,
     '  for (let i = gap; i < n; i++) {',
     '    const card = a[i];',
     '    let j = i - gap;',

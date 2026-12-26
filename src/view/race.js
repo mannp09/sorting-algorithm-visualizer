@@ -134,7 +134,7 @@ export class Race {
         weave(s.ctx, tape, lane.colors, full, height, { bend: 10 });
         lane.cloth = s.canvas;
       }
-      const done = Math.min(1, this.clock / tape.work);
+      const done = tape.work ? Math.min(1, this.clock / tape.work) : 1;
       const pixels = Math.round(full * done * ratio);
       if (pixels > 0) ctx.drawImage(lane.cloth, 0, 0, pixels, lane.cloth.height, 0, 0, pixels / ratio, height);
       const finished = done >= 1;
