@@ -4,30 +4,41 @@
 
 ### [Open Sortweave](https://mannp09.github.io/sortweave/)
 
-![A bubble sort drawn as colored threads crossing until they are in order](preview.png)
+![A merge sort drawn as colored threads, beside its code with the running line lit](preview.png)
 
 Most sorting visualizers show the array right now. A bar moves, and the last step is gone. Sortweave keeps every step, so you can see the shape of a whole sort at once: the diagonal sweep of bubble sort, the nested folds of merge sort, the long pulls of heap sort.
 
 ## What You Can Do
 
-- **Watch ten sorts.** Bubble, insertion, selection, shell, merge, quick, heap, tree, patience and radix. Play, pause, step or drag to any moment.
-- **See the data structure doing the work.** The binary heap, the search tree, the call stack, the merge buffer, the stacks and the queues are drawn live, beside the line of code that is running.
-- **Race them.** All ten get the same numbers and the same clock. The length of the cloth is the amount of work.
-- **Measure the growth.** The chart counts real comparisons and writes in your browser, up to 256 numbers.
-- **Change the input.** Shuffled, nearly sorted, reversed or full of repeats. Some sorts change completely.
-- **Keep one.** Save any weave as a picture, or copy the address: it holds the sort, the size, the input and the colors.
+- **Watch ten sorts beside their code.** Bubble, insertion, selection, shell, merge, quick, heap, tree, patience and radix. The running line lights up, and one sentence says what it is doing: "Is 25 smaller than 42? Yes."
+- **See it as cloth or as numbers.** Cloth shows a whole sort at once. Numbers shows eight real values moving, with a line of working for every change, the way you would do it on paper.
+- **Use your own numbers.** Type up to 24, or start from a worked example: already sorted, backwards, one out of place, lots of ties. Each one lists how many steps the current sort needs.
+- **Follow one thread.** Point at it to see where it starts, where it ends and how often it moves. Drag the cloth to move through time. Pick a line of code to jump to the next time it runs.
+- **See the data structure doing the work.** The heap, the search tree, the call stack, the buffer, the stacks and the queues, drawn live.
+- **Race them.** Same numbers, same clock. Drag the slider to replay it.
+- **Measure the growth.** Real comparisons and writes counted in your browser, up to 256 numbers.
+- **Keep one.** Save a weave as a picture, or copy the address: it holds everything you chose.
 
 ## How It Works
 
-Each sort runs once against a [`Tape`](src/tape.js), which records every comparison and write. Items are tracked by identity and not by value, so two equal numbers stay two different threads. That is what makes it possible to draw the cloth, and to test which sorts are stable.
+Each sort runs once against a [`Tape`](src/core/tape.js), which records every comparison and write. Items are tracked by identity and not by value, so two equal numbers stay two different threads. That is what makes it possible to draw the cloth, and to test which sorts are stable.
+
+```
+src/core/   the sorts and everything that can be tested without a page
+src/view/   everything that draws or listens
+src/main.js connects the two
+```
 
 | File | Job |
 |---|---|
-| [`src/algorithms.js`](src/algorithms.js) | The ten sorts and the code shown on the page |
-| [`src/tape.js`](src/tape.js) | Records a run so it can be replayed in any order |
-| [`src/loom.js`](src/loom.js) | Turns a tape into threads |
-| [`src/structures.js`](src/structures.js) | Draws the heap, tree, stacks, queues and buffers |
-| [`src/race.js`](src/race.js), [`src/growth.js`](src/growth.js) | The race and the measured chart |
+| [`src/core/algorithms.js`](src/core/algorithms.js) | The ten sorts and the code shown on the page |
+| [`src/core/tape.js`](src/core/tape.js) | Records a run so it can be replayed in any order |
+| [`src/core/inputs.js`](src/core/inputs.js) | Seeded inputs, worked examples and typed numbers |
+| [`src/core/steps.js`](src/core/steps.js) | Says each step in plain words |
+| [`src/view/loom.js`](src/view/loom.js) | Turns a tape into threads |
+| [`src/view/numbers.js`](src/view/numbers.js) | The numbers view and its working |
+| [`src/view/structures.js`](src/view/structures.js) | Draws the heap, tree, stacks, queues and buffers |
+| [`src/view/race.js`](src/view/race.js), [`src/view/growth.js`](src/view/growth.js) | The race and the measured chart |
 
 Plain JavaScript modules, canvas and SVG. No framework, no build step, no dependencies.
 
@@ -45,7 +56,7 @@ Any static server works. Opening the file directly does not, because browsers bl
 npm test
 ```
 
-The tests sort thousands of arrays, check that the stability column in the table is true, and make sure every step points at a real line of the code on screen.
+The tests sort thousands of arrays, check that the stability shown for each sort is true, and make sure every step points at a real line of the code on screen and says something true about it.
 
 ## License
 

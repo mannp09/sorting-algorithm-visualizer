@@ -52,3 +52,31 @@ export function makeInput(shapeId, n, seed) {
   const shape = SHAPES.find((s) => s.id === shapeId) ?? SHAPES[0];
   return shape.make(n, seeded(seed));
 }
+
+export const OWN_MOST = 24;
+
+/** Small inputs that show a sort at its best and worst. */
+export const EXAMPLES = [
+  { name: 'Already Sorted', values: [11, 24, 35, 42, 58, 67, 73, 89] },
+  { name: 'Backwards', values: [89, 73, 67, 58, 42, 35, 24, 11] },
+  { name: 'One Out Of Place', values: [24, 35, 42, 58, 67, 73, 89, 11] },
+  { name: 'Lots Of Ties', values: [42, 11, 42, 67, 11, 42, 67, 11] },
+];
+
+/** The same arrangement in ordinary numbers up to 99, easier to follow than 1 to n. */
+export function everyday(values, seed) {
+  const random = seeded(seed * 31 + 5);
+  const n = Math.max(...values);
+  const pool = shuffle(ascending(98), random).slice(0, n).map((v) => v + 1).sort((a, b) => a - b);
+  return values.map((v) => pool[v - 1]);
+}
+
+/** Read numbers a person typed. Returns { values } or { error }. */
+export function parseNumbers(text) {
+  const parts = text.split(/[\s,;]+/).filter(Boolean);
+  const wrong = parts.find((p) => !/^\d{1,3}$/.test(p));
+  if (wrong) return { error: `Use whole numbers from 0 to 999. \u201c${wrong.slice(0, 12)}\u201d is not one.` };
+  if (parts.length < 2) return { error: 'Type at least two numbers.' };
+  if (parts.length > OWN_MOST) return { error: `That is ${parts.length} numbers. The most is ${OWN_MOST}.` };
+  return { values: parts.map(Number) };
+}

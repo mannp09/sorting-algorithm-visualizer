@@ -18,7 +18,10 @@ export function dye(id, t) {
 
 /** One color per item id. */
 export function dyeAll(id, values) {
-  const max = Math.max(...values);
+  const max = Math.max(1, ...values);
   const min = Math.min(...values);
   return values.map((v) => dye(id, max === min ? 1 : (v - min) / (max - min)));
 }
+
+/** Black or white, whichever reads better on this dye. */
+export const inkOn = (color) => (Number(color.slice(6).split(' ')[0]) > 0.6 ? '#000' : '#fff');

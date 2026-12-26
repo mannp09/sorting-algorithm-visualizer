@@ -1,6 +1,7 @@
 // Draws the data structure that is doing the work at the current step.
 
 import { fit, pillPath } from './canvas.js';
+import { inkOn } from '../core/dyes.js';
 
 const DIM = '#3a3a3c';
 const LINE = '#48484a';
@@ -29,15 +30,29 @@ export function drawStructure(canvas, frame, tape, colors) {
   if (!W) return;
   const s = frame.structure ?? { kind: 'array', done: frame.op === 'done' ? [...frame.slots.keys()] : [], active: [] };
   const hot = new Set(frame.ids);
-  const max = Math.max(...tape.values);
+  const max = Math.max(1, ...tape.values);
+  const few = tape.n <= 24; // small enough to write the numbers in
   const paint = (id) => (hot.has(id) ? '#fff' : colors[id]);
   const step = W / tape.n;
 
+  const write = (id, x, y, size, color) => {
+    ctx.font = `700 ${size}px Manrope, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = color;
+    ctx.fillText(String(tape.values[id]), x, y + 0.5);
+    ctx.textBaseline = 'alphabetic';
+  };
+  const ink = (id) => (hot.has(id) ? '#000' : inkOn(colors[id]));
+
   // Vertical bars for a run of slots, standing on `base`.
   const bars = (ids, from, base, tall, color) => {
+    const room = few ? 15 : 0;
     ids.forEach((id, k) => {
-      const h = Math.max(3, (tape.values[id] / max) * tall);
-      ctx.fillStyle = color(id, from + k);
+      const h = Math.max(3, (tape.values[id] / max) * (tall - room));
+      const fill = color(id, from + k);
+      if (few) write(id, (from + k + 0.5) * step, base - h - 9, Math.min(12, step * 0.55), fill === DIM ? '#8e8e93' : '#f5f5f7');
+      ctx.fillStyle = fill;
       pillPath(ctx, (from + k) * step + step * 0.12, base - h, step * 0.76, h, 3);
       ctx.fill();
     });
@@ -111,11 +126,12 @@ export function drawStructure(canvas, frame, tape, colors) {
 
     heap() {
       const levels = Math.floor(Math.log2(tape.n)) + 1;
-      const rowH = (H - 20) / Math.max(levels - 1, 1);
+      const rowH = (H - (few ? 32 : 20)) / Math.max(levels - 1, 1);
       const place = (i) => {
         const level = Math.floor(Math.log2(i + 1));
         const across = 2 ** level;
-        return [((i + 1 - across + 0.5) / across) * W, 10 + level * rowH, Math.min(9, (W / across) * 0.38)];
+        const most = few ? 15 : 9;
+        return [((i + 1 - across + 0.5) / across) * W, most + 1 + level * rowH, Math.min(most, (W / across) * 0.42)];
       };
       for (let i = 1; i < s.size; i++) {
         const [x0, y0] = place((i - 1) >> 1);
@@ -125,14 +141,15 @@ export function drawStructure(canvas, frame, tape, colors) {
       frame.slots.forEach((id, i) => {
         const [x, y, r] = place(i);
         dot(x, y, i < s.size ? r : Math.max(1.5, r * 0.4), i < s.size ? paint(id) : '#636366');
+        if (i < s.size && r >= 9 && few) write(id, x, y, Math.min(12, r), ink(id));
       });
     },
 
     tree() {
       const rank = tape.frames.at(-1).positions;
       const deepest = Math.max(...s.nodes.map((n) => n.depth), 1);
-      const place = (n) => [(rank[n.id] + 0.5) * step, 10 + (n.depth / deepest) * (H - 20)];
-      const radius = Math.min(8, Math.max(2.5, step * 0.62), Math.max(2.5, (H / deepest) * 0.42));
+      const place = (n) => [(rank[n.id] + 0.5) * step, (few ? 15 : 10) + (n.depth / deepest) * (H - (few ? 30 : 20))];
+      const radius = Math.min(few ? 14 : 8, Math.max(2.5, step * 0.62), Math.max(2.5, (H / deepest) * 0.42));
       const shown = s.nodes.slice(0, s.count);
       for (const n of shown) {
         if (n.parent >= 0) link(...place(n), ...place(s.nodes[n.parent]), false);
@@ -141,6 +158,7 @@ export function drawStructure(canvas, frame, tape, colors) {
       shown.forEach((n, k) => {
         const waiting = s.read && rank[n.id] >= s.read;
         dot(...place(n), k === s.active ? radius + 1.5 : radius, k === s.active ? '#fff' : waiting ? '#636366' : colors[n.id]);
+        if (few && radius >= 9) write(n.id, ...place(n), Math.min(12, radius), k === s.active ? '#000' : waiting ? '#fff' : inkOn(colors[n.id]));
       });
     },
 
@@ -152,10 +170,11 @@ export function drawStructure(canvas, frame, tape, colors) {
       s.piles.forEach((pile, p) => {
         pile.forEach((id, k) => {
           const top = k === pile.length - 1;
-          ctx.globalAlpha = top ? 1 : 0.55;
+          ctx.globalAlpha = top ? 1 : 0.6;
           ctx.fillStyle = paint(id);
           pillPath(ctx, left + p * col + col * 0.08, 4 + k * rowH, col * 0.84, Math.max(1.5, rowH - 2), 4);
           ctx.fill();
+          if (few && rowH >= 14 && col >= 20) write(id, left + (p + 0.5) * col, 4 + (k + 0.5) * rowH - 1, 11, ink(id));
         });
         ctx.globalAlpha = 1;
         ctx.fillStyle = p === s.active ? '#fff' : LINE;
@@ -168,9 +187,9 @@ export function drawStructure(canvas, frame, tape, colors) {
       const col = W / 10;
       const longest = Math.max(8, ...s.buckets.map((b) => b.length));
       const rowH = Math.min(20, (H - 32) / longest);
-      ctx.font = '600 14px Manrope, sans-serif';
-      ctx.textAlign = 'center';
       s.buckets.forEach((bucket, digit) => {
+        ctx.font = '600 14px Manrope, sans-serif';
+        ctx.textAlign = 'center';
         const x = digit * col;
         ctx.fillStyle = digit === s.active ? '#fff' : '#8e8e93';
         ctx.fillText(String(digit), x + col / 2, H - 4);
@@ -181,6 +200,7 @@ export function drawStructure(canvas, frame, tape, colors) {
           ctx.fillStyle = paint(id);
           pillPath(ctx, x + 3, H - 28 - (k + 1) * rowH, col - 6, Math.max(1.5, rowH - 2), 4);
           ctx.fill();
+          if (few && rowH >= 14) write(id, x + col / 2, H - 28 - (k + 0.5) * rowH - 1, 11, ink(id));
         });
       });
     },

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALGORITHMS, trace } from '../src/algorithms.js';
-import { SHAPES, makeInput } from '../src/inputs.js';
+import { ALGORITHMS, trace } from '../src/core/algorithms.js';
+import { everyday, makeInput, OWN_MOST, parseNumbers, SHAPES } from '../src/core/inputs.js';
+import { explain } from '../src/core/steps.js';
 
 const sorted = (values) => [...values].sort((a, b) => a - b);
 const read = (tape) => Array.from(tape.slots, (id) => tape.values[id]);
@@ -63,4 +64,47 @@ test('radix never compares', () => {
 
 test('the same seed always gives the same input', () => {
   for (const { id } of SHAPES) assert.deepEqual(makeInput(id, 64, 42), makeInput(id, 64, 42));
+});
+
+test('typed numbers are read, or refused with a reason', () => {
+  assert.deepEqual(parseNumbers('42, 7 19;3').values, [42, 7, 19, 3]);
+  assert.deepEqual(parseNumbers(' 0 , 999 ').values, [0, 999]);
+  for (const bad of ['', '5', '1, -2', '1, 2.5', '1, two', '1, 1000', Array(OWN_MOST + 1).fill(1).join(' ')]) {
+    const { values, error } = parseNumbers(bad);
+    assert.ok(!values && error, bad);
+  }
+});
+
+test('every sort handles typed numbers, zeros and repeats included', () => {
+  for (const algorithm of ALGORITHMS) {
+    for (const values of [[0, 0], [5, 0, 5, 999, 100, 0], [3, 2, 1], [7, 7, 7, 7]]) {
+      assert.deepEqual(read(trace(algorithm, values)), sorted(values), algorithm.name);
+    }
+  }
+});
+
+test('everyday numbers keep the same order and the same repeats', () => {
+  for (const { id } of SHAPES) {
+    for (const n of [6, 8, 12, 16]) {
+      const plain = makeInput(id, n, 4);
+      const friendly = everyday(plain, 4);
+      plain.forEach((a, i) => plain.forEach((b, j) => assert.equal(Math.sign(a - b), Math.sign(friendly[i] - friendly[j]), `${id} ${n}`)));
+      assert.ok(friendly.every((v) => v >= 1 && v <= 99));
+    }
+  }
+});
+
+test('every step has a sentence, and the sentence is true', () => {
+  for (const algorithm of ALGORITHMS) {
+    const tape = trace(algorithm, [42, 7, 19, 42, 3, 61, 25, 50]);
+    for (const frame of tape.frames) {
+      const said = explain(frame, tape);
+      assert.match(said, /^[A-Z0-9].*[.]$/, `${algorithm.name}: ${said}`);
+      assert.doesNotMatch(said, /undefined|NaN|aside/, algorithm.name);
+      if (frame.op === 'compare') {
+        const [a, b] = frame.ids.map((id) => tape.values[id]);
+        assert.equal(said.includes('Yes'), a < b);
+      }
+    }
+  }
 });

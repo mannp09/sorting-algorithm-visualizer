@@ -1,7 +1,7 @@
 // Measured growth: run every sort at many sizes and plot the work it did.
 
-import { ALGORITHMS, trace } from './algorithms.js';
-import { makeInput } from './inputs.js';
+import { ALGORITHMS, trace } from '../core/algorithms.js';
+import { makeInput } from '../core/inputs.js';
 
 const SIZES = Array.from({ length: 17 }, (_, k) => k * 16);
 const RUNS = 3;
@@ -26,21 +26,36 @@ const el = (name, attributes = {}, text) => {
 
 const format = (n) => n.toLocaleString('en-US');
 
+const SLOW = ['bubble', 'insertion', 'selection'];
+
 export class Growth {
-  constructor(host, table) {
+  constructor(host, table, scale) {
     this.host = host;
     this.table = table;
     this.data = ALGORITHMS.map((algorithm) => ({ algorithm, points: measure(algorithm) }));
-    this.top = 70000;
+    this.fast = false; // zoomed in on the seven quick ones
     this.chosen = 'merge';
     this.tip = document.createElement('div');
     this.tip.className = 'tip';
     this.buildTable();
+    this.scale = [['All Ten', false], ['The Fast Seven', true]].map(([name, fast]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = name;
+      button.addEventListener('click', () => {
+        this.fast = fast;
+        if (fast && SLOW.includes(this.chosen)) this.choose('merge');
+        else this.draw();
+      });
+      scale.append(button);
+      return [fast, button];
+    });
     new ResizeObserver(() => this.draw()).observe(host);
   }
 
   choose(id) {
     this.chosen = id;
+    if (SLOW.includes(id)) this.fast = false;
     for (const row of this.table.tBodies[0].rows) {
       const on = row.dataset.id === id;
       row.classList.toggle('on', on);
@@ -74,7 +89,17 @@ export class Growth {
 
   /** Name every line at its right end. Lines that finish together share a label. */
   nameEnds(svg, chosen, left, y) {
-    const groups = [['bubble'], ['insertion', 'selection'], ALGORITHMS.map((a) => a.id).filter((id) => !['bubble', 'insertion', 'selection'].includes(id))];
+    if (this.fast) {
+      // One label each, nudged down so none touch.
+      let floor = -Infinity;
+      const list = this.data.filter((d) => !SLOW.includes(d.algorithm.id)).sort((a, b) => b.points.at(-1) - a.points.at(-1));
+      for (const d of list) {
+        floor = Math.max(floor + 18, y(d.points.at(-1)) + 4);
+        svg.append(el('text', { x: left, y: floor, class: d === chosen ? 'end' : 'other' }, d.algorithm.name));
+      }
+      return;
+    }
+    const groups = [['bubble'], ['insertion', 'selection'], ALGORITHMS.map((a) => a.id).filter((id) => !SLOW.includes(id))];
     for (const ids of groups) {
       const members = this.data.filter((d) => ids.includes(d.algorithm.id));
       const on = members.includes(chosen);
@@ -90,7 +115,10 @@ export class Growth {
 
   draw() {
     const W = this.host.clientWidth;
-    if (!W) return;
+    if (!W || !this.scale) return;
+    for (const [fast, button] of this.scale) button.setAttribute('aria-pressed', fast === this.fast);
+    const step = this.fast ? 1000 : 20000;
+    this.top = this.fast ? Math.ceil((Math.max(...this.data.filter((d) => !SLOW.includes(d.algorithm.id)).flatMap((d) => d.points)) * 1.04) / step) * step : 70000;
     const small = W < 600;
     const H = small ? 320 : 460;
     const pad = { top: 16, right: small ? 92 : 112, bottom: 36, left: small ? 36 : 44 };
@@ -98,7 +126,7 @@ export class Growth {
     const y = (v) => H - pad.bottom - (v / this.top) * (H - pad.top - pad.bottom);
     const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Steps taken by each sort as the array grows. The table below has the values at 256.' });
 
-    for (let v = 0; v <= this.top; v += 20000) {
+    for (let v = 0; v <= this.top; v += step) {
       svg.append(el('line', { x1: pad.left, x2: W - pad.right, y1: y(v), y2: y(v), stroke: 'var(--grid)' }));
       svg.append(el('text', { x: pad.left - 8, y: y(v) + 4, 'text-anchor': 'end' }, v ? `${v / 1000}K` : '0'));
     }
@@ -106,7 +134,8 @@ export class Growth {
 
     const line = (points) => points.map((v, k) => `${k ? 'L' : 'M'}${x(SIZES[k]).toFixed(1)} ${y(v).toFixed(1)}`).join('');
     const chosen = this.data.find((d) => d.algorithm.id === this.chosen);
-    for (const d of this.data) {
+    const seen = this.data.filter((d) => !this.fast || !SLOW.includes(d.algorithm.id));
+    for (const d of seen) {
       if (d !== chosen) svg.append(el('path', { d: line(d.points), fill: 'none', stroke: 'var(--quiet-line)', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }));
     }
     svg.append(el('path', { d: line(chosen.points), fill: 'none', stroke: 'var(--blue)', 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
@@ -123,7 +152,7 @@ export class Growth {
       cross.setAttribute('opacity', 1);
       const title = document.createElement('strong');
       title.textContent = `${SIZES[k]} numbers`;
-      const rows = [...this.data].sort((a, b) => b.points[k] - a.points[k]).map((d) => {
+      const rows = [...seen].sort((a, b) => b.points[k] - a.points[k]).map((d) => {
         const row = document.createElement('div');
         row.classList.toggle('on', d === chosen);
         const name = document.createElement('span');
@@ -141,6 +170,15 @@ export class Growth {
     };
     svg.addEventListener('pointermove', point);
     svg.addEventListener('pointerdown', point);
+    // Pick the line nearest to a click.
+    svg.addEventListener('click', (event) => {
+      const box = this.host.getBoundingClientRect();
+      const at = Math.min(256, Math.max(0, ((event.clientX - box.left - pad.left) / (W - pad.left - pad.right)) * 256)) / 16;
+      const k = Math.min(SIZES.length - 2, Math.floor(at));
+      const off = (d) => Math.abs(y(d.points[k] + (d.points[k + 1] - d.points[k]) * (at - k)) - (event.clientY - box.top));
+      const nearest = seen.reduce((a, b) => (off(b) < off(a) ? b : a));
+      if (off(nearest) < 40) this.choose(nearest.algorithm.id);
+    });
     svg.addEventListener('pointerleave', () => {
       cross.setAttribute('opacity', 0);
       this.tip.classList.remove('on');

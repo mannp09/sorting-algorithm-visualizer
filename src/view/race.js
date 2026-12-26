@@ -1,8 +1,8 @@
 // All ten sorts, same input, same clock. Cloth length is work done.
 
-import { ALGORITHMS, trace } from './algorithms.js';
-import { makeInput } from './inputs.js';
-import { dyeAll } from './dyes.js';
+import { ALGORITHMS, trace } from '../core/algorithms.js';
+import { makeInput } from '../core/inputs.js';
+import { dyeAll } from '../core/dyes.js';
 import { fit, sheet } from './canvas.js';
 import { weave } from './loom.js';
 
@@ -10,7 +10,8 @@ const SIZE = 40;
 const SECONDS = 9;
 
 export class Race {
-  constructor(list, button) {
+  constructor(list, button, scrub, open) {
+    this.scrub = scrub;
     this.list = list;
     this.button = button;
     this.lanes = ALGORITHMS.map((algorithm) => {
@@ -27,11 +28,14 @@ export class Race {
         algorithm,
         item,
         place: make('span', 'place'),
-        name: make('span', 'name', algorithm.name),
+        name: make('button', 'name', algorithm.name),
         canvas: make('canvas', ''),
         work: make('span', 'work'),
       };
       lane.canvas.setAttribute('role', 'img');
+      lane.name.type = 'button';
+      lane.name.title = `Open ${algorithm.name} above`;
+      lane.name.addEventListener('click', () => open(algorithm.id));
       return lane;
     });
     list.append(...this.lanes.map((l) => l.item));
@@ -40,16 +44,24 @@ export class Race {
       const top = list.getBoundingClientRect().top + scrollY - 60;
       if (list.getBoundingClientRect().bottom > innerHeight) scrollTo({ top }); // keep the whole field in view
     });
+    scrub.addEventListener('input', () => {
+      cancelAnimationFrame(this.raf);
+      this.running = false;
+      this.started = true;
+      this.clock = (scrub.value / 1000) * this.longest;
+      this.button.textContent = 'Race Again';
+      this.draw();
+    });
     new ResizeObserver(() => {
       this.lanes.forEach((l) => (l.cloth = null));
       this.draw();
     }).observe(list);
   }
 
-  load({ shape, seed, dye }) {
+  load({ shape, seed, dye, own }) {
     cancelAnimationFrame(this.raf);
     this.running = false;
-    const values = makeInput(shape, SIZE, seed);
+    const values = shape === 'own' ? own : makeInput(shape, SIZE, seed);
     const colors = dyeAll(dye, values);
     for (const lane of this.lanes) {
       lane.tape = trace(lane.algorithm, values);
@@ -108,6 +120,9 @@ export class Race {
 
   draw() {
     if (!this.longest) return;
+    const share = this.clock / this.longest;
+    this.scrub.value = share * 1000;
+    this.scrub.style.setProperty('--fill', `${share * 100}%`);
     for (const lane of this.lanes) {
       const { ctx, width, height, ratio } = fit(lane.canvas);
       if (!width) return;
